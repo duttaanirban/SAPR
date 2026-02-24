@@ -1,40 +1,48 @@
 import React, { useState } from "react";
 
 export default function ReviewForm({ onAnalyze, onReset, loading }) {
-	const [text, setText] = useState("");
+  const [text, setText] = useState("");
 
-	const handleAnalyze = () => {
-		if (!text) return;
-		onAnalyze(text);
-	};
+  const handleAnalyze = () => {
+    if (!text.trim()) return;
+    onAnalyze(text.trim());
+  };
 
-	const handleClear = () => {
-		setText("");
-		onReset && onReset();
-	};
+  const handleClear = () => {
+    setText("");
+    onReset?.();
+  };
 
-	return (
-		<div className="w-full bg-white p-6 rounded-2xl shadow-md border">
-			<label className="block text-sm font-medium text-gray-700 mb-2">Product Review</label>
-			<textarea
-				value={text}
-				onChange={(e) => setText(e.target.value)}
-				placeholder="Write a review..."
-				className="w-full border border-gray-200 rounded-md p-3 h-40 resize-y focus:outline-none focus:ring-2 focus:ring-indigo-200"
-			/>
-			<div className="flex gap-3 mt-4">
-				<button
-					onClick={handleAnalyze}
-					disabled={loading}
-					className="bg-indigo-600 text-white px-4 py-2 rounded-md disabled:opacity-60 shadow"
-				>
-					{loading ? "Analyzing..." : "Analyze"}
-				</button>
+  return (
+    <div className="panel-card">
+      <h2 className="panel-title">Review Input</h2>
+      <p className="panel-copy">Paste a customer comment and run sentiment classification.</p>
 
-				<button onClick={handleClear} className="bg-gray-100 text-gray-800 px-4 py-2 rounded-md border">
-					Clear
-				</button>
-			</div>
-		</div>
-	);
+      <label className="field-label" htmlFor="review-input">
+        Product Review
+      </label>
+
+      <textarea
+        id="review-input"
+        value={text}
+        onChange={(e) => setText(e.target.value)}
+        placeholder="Example: The build quality is great, but battery life drops quickly after updates."
+        className="review-input"
+      />
+
+      <div className="form-meta">
+        <span>{text.length} chars</span>
+        <span>Minimum 1 character</span>
+      </div>
+
+      <div className="btn-row">
+        <button onClick={handleAnalyze} disabled={loading || !text.trim()} className="btn-primary">
+          {loading ? "Analyzing..." : "Analyze Review"}
+        </button>
+        <button onClick={handleClear} className="btn-secondary">
+          Clear
+        </button>
+      </div>
+    </div>
+  );
 }
