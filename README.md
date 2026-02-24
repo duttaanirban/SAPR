@@ -1,4 +1,3 @@
-<<<<<<< HEAD
 ---
 title: SAPR
 emoji: 📚
@@ -11,41 +10,39 @@ pinned: false
 ---
 
 Check out the configuration reference at https://huggingface.co/docs/hub/spaces-config-reference
-=======
 # Sentiment Analysis for Product Review Rating
 
-This project predicts sentiment from product reviews and maps that sentiment to a star rating (1-5).
-It includes:
-- A Flask backend API for sentiment prediction
-- A React + Vite frontend for entering reviews and showing results
-- Supporting training/preprocessing scripts for a classical ML baseline
+A full-stack app that analyzes product reviews and returns:
+- sentiment (`positive` / `neutral` / `negative`)
+- confidence score
+- mapped star rating (`1`-`5`)
 
-## What the App Currently Does
+It includes a Flask backend for inference and a React + Vite frontend for interactive analysis.
 
-1. User enters a product review in the frontend.
-2. Frontend sends the review to `POST /predict` on the Flask server.
-3. Backend classifies sentiment (`positive`, `neutral`, `negative`) and computes confidence.
-4. Backend maps sentiment + confidence to stars:
-- `positive` -> `4` or `5`
-- `neutral` -> `3`
-- `negative` -> `1` or `2`
-5. Frontend displays sentiment text and star icons.
+## Features
+
+- Review input form with loading/error states
+- Result panel with sentiment, confidence, stars, and model accuracy
+- `POST /predict` for sentiment prediction
+- `GET /metrics` for training accuracy display
+- Contrast-aware sentiment logic for mixed/critical phrasing (for example: "good screen but terrible battery")
 
 ## Project Structure
 
 ```text
 Sentiment_analysis_for_product_review/
 |- README.md
-|- .gitignore
 |- client/
 |  |- src/
 |  |  |- App.jsx
 |  |  |- api/api.js
 |  |  |- components/
-|  |  |- pages/
+|  |  |  |- ReviewForm.jsx
+|  |  |  |- ResultCard.jsx
+|  |  |- index.css
+|  |  |- main.jsx
 |  |- package.json
 |  |- vite.config.js
-|  |- index.html
 |- server/
 |  |- app.py
 |  |- predict.py
@@ -54,80 +51,64 @@ Sentiment_analysis_for_product_review/
 |  |- train_model.py
 |  |- test_predict.py
 |  |- dataset/
-|  |  |- reviews.csv
 |  |  |- Dataset-SA.csv
+|  |  |- reviews.csv
 |  |- model/
 |     |- model.pkl
 |     |- vectorizer.pkl
+|     |- metrics.json
 ```
 
-## Backend Details (`server/`)
+## Backend Overview (`server/`)
 
 ### `app.py`
-- Runs Flask app with CORS enabled.
-- Exposes `POST /predict`.
-- Reads JSON body: `{"review": "..."}`.
-- Calls `predict_sentiment(review)`.
-- Converts sentiment/confidence to stars with `map_to_stars`.
-- Returns:
-```json
-{
-  "sentiment": "positive",
-  "confidence": 0.93,
-  "stars": 5
-}
-```
+- Flask app with CORS enabled.
+- Endpoints:
+  - `POST /predict`: returns sentiment, confidence, stars.
+  - `GET /metrics`: returns saved metrics JSON (`{"accuracy": ...}`) if available.
+- Uses absolute paths for metrics file loading so it works regardless of launch directory.
 
 ### `predict.py`
-- Uses Hugging Face Transformers `pipeline("sentiment-analysis")`.
-- Converts labels into app-friendly labels:
-- `positive` -> `positive`
-- everything else -> `negative`
-- Adds a neutral band when score is between `0.45` and `0.65`.
-
-### `transformer_predict.py`
-- Similar to `predict.py`, but loads a specific model revision:
-- `distilbert-base-uncased-finetuned-sst-2-english`
-- In `app.py`, `predict.py` is currently the active source used at runtime.
-
-### `preprocess.py`
-- Text cleaning helper for training workflows.
-- Lowercases text, removes non-letters, removes NLTK stopwords.
+- Uses Hugging Face sentiment pipeline (`distilbert-base-uncased-finetuned-sst-2-english`).
+- Improves handling of mixed and critical reviews by:
+  - sentence splitting
+  - contrast-clause weighting (`but`, `however`, etc.)
+  - lightweight contradiction cues for sarcasm-like wording
+- Returns `(sentiment, confidence)`.
 
 ### `train_model.py`
-- Trains a classical ML baseline:
-- Input features: TF-IDF
-- Model: Logistic Regression
-- Saves artifacts to `server/model/model.pkl` and `server/model/vectorizer.pkl`.
-- Uses `server/dataset/Dataset-SA.csv` in current script flow.
+- Trains TF-IDF + Logistic Regression baseline on `Dataset-SA.csv`.
+- Saves:
+  - `server/model/model.pkl`
+  - `server/model/vectorizer.pkl`
+  - `server/model/metrics.json` (used by frontend `Model Accuracy`).
+- Uses absolute paths for dataset/model outputs.
 
-### `test_predict.py`
-- Quick local test script for prediction output.
-
-## Frontend Details (`client/`)
+## Frontend Overview (`client/`)
 
 ### `src/App.jsx`
-- Main UI.
-- Contains review text area, `Analyze` button, and `Reset` button.
-- Calls API client and renders:
-- Predicted sentiment text
-- Star visualization (filled + unfilled stars)
+- Main app shell and layout.
+- Calls API methods:
+  - `analyzeReview()` for predictions
+  - `getMetrics()` for accuracy
+- Displays system summary and analysis panels.
+
+### `src/components/ReviewForm.jsx`
+- Textarea input + analyze/clear actions.
+- Client-side empty-input guard.
+
+### `src/components/ResultCard.jsx`
+- Shows sentiment, confidence, star band, and model accuracy.
+- Displays backend/API errors.
 
 ### `src/api/api.js`
-- Sends POST request to:
-- `http://127.0.0.1:5000/predict`
-- Returns parsed JSON response.
+- Requests:
+  - `POST http://127.0.0.1:5000/predict`
+  - `GET http://127.0.0.1:5000/metrics`
 
-### Stack
-- React 19
-- Vite 7
-- Tailwind CSS 4
+## Run Locally
 
-## How to Run
-
-## 1) Backend
-
-From project root:
+### 1) Backend
 
 ```powershell
 cd server
@@ -137,11 +118,9 @@ pip install flask flask-cors transformers torch nltk pandas scikit-learn
 python app.py
 ```
 
-Backend will run at `http://127.0.0.1:5000`.
+Backend: `http://127.0.0.1:5000`
 
-## 2) Frontend
-
-Open a second terminal:
+### 2) Frontend
 
 ```powershell
 cd client
@@ -149,38 +128,59 @@ npm install
 npm run dev
 ```
 
-Frontend will run at the Vite local URL (typically `http://localhost:5173`).
+Frontend: usually `http://localhost:5173`
 
 ## API Contract
 
-### Endpoint
-- `POST /predict`
+### `POST /predict`
 
-### Request Body
+Request:
+
 ```json
 {
-  "review": "This phone is excellent and battery lasts long."
+  "review": "This phone is excellent but battery backup is poor."
 }
 ```
 
-### Response Body
+Response:
+
 ```json
 {
-  "sentiment": "positive",
-  "confidence": 0.96,
-  "stars": 5
+  "sentiment": "negative",
+  "confidence": 0.65,
+  "stars": 2
 }
 ```
 
-## Training Flow (Classical ML Script)
+### `GET /metrics`
 
-If you want to retrain TF-IDF + Logistic Regression artifacts:
+Response (when available):
+
+```json
+{
+  "accuracy": 0.7974683544303798
+}
+```
+
+If `metrics.json` is missing/unreadable:
+
+```json
+{
+  "accuracy": null
+}
+```
+
+## Notes
+
+- Frontend accuracy display depends on `server/model/metrics.json`.
+- If accuracy shows unavailable, run:
 
 ```powershell
 cd server
 python train_model.py
 ```
 
+<<<<<<< HEAD
 This will regenerate:
 - `server/model/model.pkl`
 - `server/model/vectorizer.pkl`
@@ -189,7 +189,7 @@ Note: current API prediction path uses Transformer inference (`predict.py`), not
 
 ## Current Status / Notes
 
-- The repository currently includes generated folders/files (`client/node_modules`, `server/__pycache__`, `.pkl` model artifacts).  
+- The repository currently includes generated folders/files (`client/node_modules`, `server/__pycache__`, `.pkl` model artifacts).
   Updated `.gitignore` now excludes these from future commits.
 - `server/requirements.txt` and `server/api.py` are currently empty.
 - Some frontend component files exist but are not yet implemented (`Navbar.jsx`, `ReviewForm.jsx`, `ResultCard.jsx`, `pages/Home.jsx`).
@@ -200,4 +200,5 @@ Note: current API prediction path uses Transformer inference (`predict.py`), not
 2. Choose one inference path (Transformer or saved ML model) and remove duplicate logic.
 3. Add input validation and error handling in both frontend and backend.
 4. Add unit/API tests and sample request/response fixtures.
->>>>>>> 9d99fc1 (partially implemented)
+- Current sarcasm handling is heuristic and not a dedicated sarcasm model. For better robustness, fine-tune a model on sarcastic/mixed review data.
+
