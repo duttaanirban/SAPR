@@ -1,5 +1,7 @@
+const API_BASE = import.meta.env.VITE_API_BASE_URL || "http://127.0.0.1:5000";
+
 export async function analyzeReview(review) {
-  const res = await fetch("http://127.0.0.1:5000/predict", {
+  const res = await fetch(`${API_BASE}/predict`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ review })
@@ -10,9 +12,9 @@ export async function analyzeReview(review) {
 
 export async function getMetrics() {
   try {
-    const res = await fetch("http://127.0.0.1:5000/metrics");
+    const res = await fetch(`${API_BASE}/metrics`);
     return res.json();
-  } catch (e) {
+  } catch {
     return { accuracy: null };
   }
 }

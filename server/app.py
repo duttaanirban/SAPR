@@ -20,6 +20,11 @@ def map_to_stars(sentiment, confidence):
     return 1 if confidence >= 0.85 else 2
 
 
+@app.route("/", methods=["GET"])
+def health():
+    return jsonify({"status": "ok"})
+
+
 @app.route("/predict", methods=["POST"])
 def predict():
     data = request.json or {}
