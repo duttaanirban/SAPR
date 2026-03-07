@@ -17,4 +17,4 @@ services:
         fromService:
           type: web
           name: sentiment-backend
-          property: url
+          property: host
