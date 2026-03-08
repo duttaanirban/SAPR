@@ -1,0 +1,6 @@
+gradio
+transformers
+torch
+nltk
+pandas
+scikit-learn
